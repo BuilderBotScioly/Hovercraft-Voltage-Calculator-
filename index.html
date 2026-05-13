@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Voltage Calculator</title>
+
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --bg: #ecf0f1;
+            --panel: #ffffff;
+            --border: #bdc3c7;
+        }
+        
+        /* --- SCREEN STYLES --- */
+        @media screen {
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; padding: 40px 20px; }
+            .main-wrapper { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 800px; margin: 0 auto; }
+            .container { background-color: var(--panel); padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); text-align: center; position: relative;}
+            
+            /* Special styling for the dataset manager */
+            .dataset-manager { background-color: #f0f8ff; border: 2px solid #bce0fd; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px;}
+            
+            h2 { margin-top: 0; color: var(--primary); border-bottom: 2px solid var(--accent); padding-bottom: 10px; }
+            h3 { margin-top: 0; color: var(--primary); font-size: 18px;}
+            p.instr { font-size: 14px; color: #7f8c8d; margin-bottom: 20px; }
+
+            input[type="number"], input[type="password"], input[type="text"], input[type="email"], textarea, select { width: 90%; padding: 12px; margin: 10px 0; font-size: 16px; border: 2px solid var(--border); border-radius: 6px; box-sizing: border-box; }
+            input[type="file"] { width: 90%; padding: 10px; margin: 10px 0; border: 2px dashed var(--border); background: #f4f6f7; border-radius: 6px; cursor: pointer; }
+            input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+            textarea { resize: vertical; min-height: 100px; font-family: monospace; }
+
+            button { color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 6px; cursor: pointer; transition: background 0.3s; width: 90%; margin-top: 10px; font-weight: bold;}
+            .btn-auth { background-color: var(--primary); }
+            .btn-auth:hover { background-color: #1a252f; }
+            .btn-calc { background-color: var(--accent); }
+            .btn-process { background-color: var(--success); }
+            .btn-print { background-color: #e67e22; margin-top: 20px; }
+            .btn-archive { background-color: #8e44ad; }
+            
+            .btn-row { display: flex; gap: 10px; justify-content: center; width: 90%; margin: 0 auto; }
+            .btn-row button { width: 100%; margin-top: 0; }
+            
+            .btn-small { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; background-color: #95a5a6; }
+            .btn-logout { position: absolute; top: 15px; right: 15px; background: #e74c3c; width: auto; padding: 5px 10px; font-size: 12px; margin: 0;}
+
+            .result { margin-top: 25px; font-size: 20px; font-weight: bold; color: var(--primary); min-height: 30px; }
+            .error { color: var(--error) !important; font-size: 14px; margin-top:10px; }
+            .success-msg { color: var(--success); }
+            .hidden { display: none !important; }
+
+            /* Grid Table Styles */
+            .data-grid-container { overflow-x: auto; margin-bottom: 20px; }
+            .data-grid { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            .data-grid th { background-color: var(--primary); color: white; padding: 10px; font-size: 14px; border: 1px solid #34495e;}
+            .data-grid td { border: 1px solid var(--border); padding: 5px; text-align: center; }
+            .data-grid input { width: 100%; box-sizing: border-box; padding: 8px; margin: 0; border: 1px solid transparent; border-radius: 4px; text-align: center; font-size: 14px; }
+            .data-grid input:focus { border: 1px solid var(--accent); background-color: #f4f9f9; }
+            .data-grid .avg-cell { font-weight: bold; background-color: #ecf0f1; color: var(--primary); }
+            .cell-wrapper { display: flex; align-items: center; justify-content: center; gap: 5px; }
+            .cell-wrapper input { width: 60px; font-weight: bold; }
+
+            #imagePreview { max-width: 90%; margin-top: 10px; border-radius: 6px; border: 1px solid var(--border); }
+            #pdfReportContainer { display: none; }
+            
+            .cloud-status { font-size: 12px; color: #7f8c8d; margin-top: 5px; font-style: italic;}
+        }
+
+        /* --- PRINT STYLES --- */
+        @media print {
+            @page { margin: 0.5in; }
+            body { background-color: white !important; color: black !important; margin: 0 !important; display: block !important; }
+            .main-wrapper { display: none !important; }
+            #pdfReportContainer { display: block !important; width: 100% !important; }
+            #pdfReportContainer h1 { color: #2980b9; border-bottom: 2px solid var(--border); padding-bottom: 5px; text-align: center; font-size: 24px; }
+            #pdfReportContainer h2 { color: #34495e; margin-top: 25px; margin-bottom: 10px; font-size: 18px; text-align: center; }
+            #pdfReportContainer table { width: 90%; margin: 0 auto; border-collapse: collapse; margin-bottom: 20px;}
+            #pdfReportContainer th, #pdfReportContainer td { border: 1px solid var(--border); padding: 5px; text-align: center; font-size: 14px; }
+            #pdfReportContainer th { background-color: #ecf0f1 !important; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #pdfNotesSection, #pdfImageSection { width: 90%; margin: 20px auto; text-align: left; }
+            #pdfNotesText { white-space: pre-wrap; font-size: 14px; }
+            #pdfAttachedImage { max-width: 100%; max-height: 400px; object-fit: contain; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="container" id="authPanel">
+        <h2>Cloud Login</h2>
+        <p class="instr">Sign in to sync your voltage data across devices.</p>
+        <input type="email" id="emailInput" placeholder="Email Address">
+        <input type="password" id="passwordInput" placeholder="Password">
+        <br>
+        <button class="btn-auth" onclick="window.login()">Log In</button>
+        <button class="btn-auth" style="background-color: #7f8c8d;" onclick="window.signup()">Create Account</button>
+        <div id="authError" class="error"></div>
+    </div>
+
+    <div id="appPanel" class="hidden" style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <div class="container">
+            <button class="btn-logout" onclick="window.logout()">Logout</button>
+            <h2>Voltage Calculator</h2>
+            <p class="instr" id="userWelcome">Calculate final averaged voltage.</p>
+            <input type="number" id="timeInput" step="0.01" placeholder="Enter Time (e.g., 14.5)" onkeydown="if(event.key === 'Enter') window.calculateVoltage()">
+            <button class="btn-calc" onclick="window.calculateVoltage()">Calculate Voltage</button>
+            <div id="calcResult" class="result">Curve not yet loaded.</div>
+        </div>
+
+        <div class="container">
+            <h2>Data Logger</h2>
+            
+            <div class="dataset-manager">
+                <h3>💾 Manage Datasets</h3>
+                
+                <input type="text" id="datasetName" placeholder="Name this dataset (e.g., Run 1 - Motor A)">
+                <div class="btn-row">
+                    <button class="btn-process" onclick="window.saveDataset()">Save to Cloud</button>
+                    <button class="btn-calc" style="background-color: #e74c3c;" onclick="window.clearGrid()">New Blank Grid</button>
+                </div>
+                
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #bce0fd;">
+                
+                <select id="datasetSelector">
+                    <option value="">-- Loading Saved Datasets... --</option>
+                </select>
+                <button class="btn-auth" onclick="window.loadSelectedDataset()">📂 Load Selected Dataset</button>
+                <div id="cloudStatus" class="cloud-status"></div>
+            </div>
+
+            <div class="data-grid-container">
+                <table class="data-grid" id="mainGrid">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%;">Voltage</th>
+                            <th style="width: 20%;">AA Cell Qty</th>
+                            <th style="width: 15%;">T1</th>
+                            <th style="width: 15%;">T2</th>
+                            <th style="width: 15%;">T3</th>
+                            <th style="width: 15%;">Average</th>
+                            <th style="width: 5%;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="gridBody"></tbody>
+                </table>
+            </div>
+            <button class="btn-small" onclick="window.addEmptyRow()">+ Add Blank Row</button>
+            <br><br>
+            <button class="btn-process" onclick="window.processGridData()">Process Math for Current Grid</button>
+            <div id="processStatus" class="result" style="font-size: 16px;"></div>
+        </div>
+
+        <div class="container">
+            <h2>Archive & Export</h2>
+            <div id="hovercraftAuth">
+                <input type="password" id="archivePassword" placeholder="Archive Password" onkeydown="if(event.key === 'Enter') window.unlockArchive()">
+                <button class="btn-archive" onclick="window.unlockArchive()">Unlock Archive</button>
+                <div id="archiveError" class="error"></div>
+            </div>
+            <div id="archiveTools" class="hidden">
+                <textarea id="pdfNotesInput" placeholder="Session Notes..."></textarea>
+                <input type="file" id="imageInput" accept="image/*">
+                <img id="imagePreview" class="hidden" alt="Preview">
+                <button class="btn-print" onclick="window.printTaggedPdf()">💾 Save PDF (Date Tagged & Notes)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pdfReportContainer">
+    <h1 id="pdfTitle">Voltage Curve Data</h1>
+    <div id="pdfRawSection">
+        <h2>Raw Logged Grid Data</h2>
+        <table id="pdfRawTable">
+            <thead><tr><th>Voltage (V)</th><th>AA Cell Qty</th><th>T1 (s)</th><th>T2 (s)</th><th>T3 (s)</th><th>Average (s)</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <h2>Processed 0.5s Interpolation Data (10.0s - 20.0s)</h2>
+    <table id="pdfProcessedTable">
+        <thead><tr><th>Time (s)</th><th>Interpolated Voltage (V)</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <div id="pdfImageSection" style="display:none;"><h3>Attached Image</h3><img id="pdfAttachedImage" alt="Report Attachment"></div>
+    <div id="pdfNotesSection" style="display:none;"><h3>Session Notes</h3><p id="pdfNotesText"></p></div>
+    <div class="footer" id="pdfTimestamp" style="text-align: center; margin-top:20px; color:#7f8c8d; font-size:12px;"></div>
+</div>
+
+<script type="module">
+    // Added 'collection' and 'getDocs' to handle multiple datasets
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+    // 1. YOUR FIREBASE CONFIG
+    const firebaseConfig = {
+        apiKey: "AIzaSyCcFQKin5TtOMm_nJYNL5Nslb3g8SG3wNI",
+        authDomain: "voltage-calculator-3db6f.firebaseapp.com",
+        projectId: "voltage-calculator-3db6f",
+        storageBucket: "voltage-calculator-3db6f.firebasestorage.app",
+        messagingSenderId: "375584046584",
+        appId: "1:375584046584:web:dc89daef83ad4a5f232a0d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let processedVoltages = [];
+
+    // --- AUTHENTICATION LOGIC ---
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            document.getElementById("authPanel").classList.add("hidden");
+            document.getElementById("appPanel").classList.remove("hidden");
+            document.getElementById("userWelcome").innerText = "Logged in as: " + user.email;
+            window.clearGrid(); // Start with a blank slate
+            await refreshDatasetList(); // Load the dropdown list of saved runs
+        } else {
+            currentUser = null;
+            document.getElementById("authPanel").classList.remove("hidden");
+            document.getElementById("appPanel").classList.add("hidden");
+        }
+    });
+
+    window.login = () => {
+        const email = document.getElementById("emailInput").value;
+        const pass = document.getElementById("passwordInput").value;
+        signInWithEmailAndPassword(auth, email, pass).catch(error => {
+            document.getElementById("authError").innerText = error.message;
+        });
+    };
+
+    window.signup = () => {
+        const email = document.getElementById("emailInput").value;
+        const pass = document.getElementById("passwordInput").value;
+        createUserWithEmailAndPassword(auth, email, pass).catch(error => {
+            document.getElementById("authError").innerText = error.message;
+        });
+    };
+
+    window.logout = () => { signOut(auth); };
+
+    // --- CLOUD FIRESTORE LOGIC (MULTIPLE DATASETS) ---
+    
+    // 1. Refresh the Dropdown List
+    async function refreshDatasetList() {
+        if (!currentUser) return;
+        const selector = document.getElementById("datasetSelector");
+        selector.innerHTML = '<option value="">-- Select a Saved Dataset --</option>';
+        
+        try {
+            // Check the "runs" folder inside the user's account
+            const querySnapshot = await getDocs(collection(db, "users", currentUser.uid, "runs"));
+            querySnapshot.forEach((doc) => {
+                selector.innerHTML += `<option value="${doc.id}">${doc.id}</option>`;
+            });
+        } catch (e) {
+            console.error("Error fetching datasets:", e);
+        }
+    }
+
+    // 2. Save the Current Grid
+    window.saveDataset = async () => {
+        if (!currentUser) return;
+        
+        const datasetName = document.getElementById("datasetName").value.trim();
+        if (!datasetName) {
+            alert("Please enter a name for this dataset in the text box before saving.");
+            return;
+        }
+
+        const rows = document.querySelectorAll("#gridBody tr");
+        let gridData = [];
+        rows.forEach(row => {
+            gridData.push({
+                v: row.querySelector('.col-v').value,
+                cells: row.querySelector('.col-cell').value,
+                t1: row.querySelector('.col-t1').value,
+                t2: row.querySelector('.col-t2').value,
+                t3: row.querySelector('.col-t3').value
+            });
+        });
+
+        try {
+            // Save to the specific named document inside the "runs" collection
+            await setDoc(doc(db, "users", currentUser.uid, "runs", datasetName), { 
+                grid: gridData,
+                lastSaved: new Date().toISOString()
+            });
+            document.getElementById("cloudStatus").innerText = "☁️ Saved '" + datasetName + "' to cloud.";
+            document.getElementById("cloudStatus").classList.add("success-msg");
+            document.getElementById("cloudStatus").classList.remove("error");
+            
+            await refreshDatasetList(); // Update dropdown
+            document.getElementById("datasetSelector").value = datasetName; // Select the one we just saved
+            
+        } catch (e) {
+            console.error("Error saving:", e);
+            document.getElementById("cloudStatus").innerText = "⚠️ Error saving to cloud.";
+            document.getElementById("cloudStatus").classList.add("error");
+        }
+    }
+
+    // 3. Load a Selected Grid
+    window.loadSelectedDataset = async () => {
+        if (!currentUser) return;
+        
+        const selectedName = document.getElementById("datasetSelector").value;
+        if (!selectedName) {
+            alert("Please select a dataset from the dropdown first.");
+            return;
+        }
+
+        document.getElementById("gridBody").innerHTML = "<tr><td colspan='7'>Loading cloud data...</td></tr>";
+        
+        try {
+            const docSnap = await getDoc(doc(db, "users", currentUser.uid, "runs", selectedName));
+            document.getElementById("gridBody").innerHTML = ""; // Clear grid
+            
+            if (docSnap.exists() && docSnap.data().grid) {
+                const data = docSnap.data().grid;
+                if(data.length === 0) window.addEmptyRow();
+                data.forEach(item => {
+                    window.addRowToGrid(item.v, item.cells, item.t1, item.t2, item.t3);
+                });
+                
+                // Update the text box to show the loaded name
+                document.getElementById("datasetName").value = selectedName;
+                document.getElementById("cloudStatus").innerText = "☁️ Loaded '" + selectedName + "'.";
+                document.getElementById("cloudStatus").classList.remove("error");
+                
+                // Clear any leftover math calculations from a previous grid
+                processedVoltages = [];
+                document.getElementById("processStatus").innerText = "";
+                document.getElementById("calcResult").innerText = "Curve not yet loaded.";
+            } else {
+                window.addEmptyRow(); 
+            }
+        } catch (e) {
+            console.error("Error loading:", e);
+            window.clearGrid();
+        }
+    }
+
+    // --- GRID LOGIC ---
+    window.clearGrid = () => {
+        document.getElementById("gridBody").innerHTML = "";
+        document.getElementById("datasetName").value = "";
+        document.getElementById("datasetSelector").value = "";
+        document.getElementById("cloudStatus").innerText = "";
+        processedVoltages = [];
+        document.getElementById("processStatus").innerText = "";
+        document.getElementById("calcResult").innerText = "Curve not yet loaded. Process grid first.";
+        window.addEmptyRow();
+    };
+
+    window.updateCellColor = (inputElem) => {
+        const val = parseInt(inputElem.value);
+        if (isNaN(val) || val <= 0) { inputElem.style.backgroundColor = "transparent"; return; }
+        const colors = ['#f5f5f5', '#d5e8d4', '#dae8fc', '#e1d5e7', '#fff2cc', '#f8cecc', '#e6d0de', '#d0cee2'];
+        inputElem.style.backgroundColor = colors[val % colors.length];
+    };
+
+    window.calculateRowAverage = (inputElem) => {
+        const row = inputElem.closest('tr');
+        const t1 = parseFloat(row.querySelector('.col-t1').value);
+        const t2 = parseFloat(row.querySelector('.col-t2').value);
+        const t3 = parseFloat(row.querySelector('.col-t3').value);
+        let sum = 0, count = 0;
+        if(!isNaN(t1)) { sum += t1; count++; }
+        if(!isNaN(t2)) { sum += t2; count++; }
+        if(!isNaN(t3)) { sum += t3; count++; }
+        const avgCell = row.querySelector('.avg-cell');
+        if (count > 0) {
+            avgCell.innerText = (sum / count).toFixed(2); 
+            avgCell.dataset.rawAvg = sum / count;
+        } else {
+            avgCell.innerText = ""; avgCell.dataset.rawAvg = "";
+        }
+    };
+
+    window.addRowToGrid = (voltage = "", cellQty = "", t1 = "", t2 = "", t3 = "") => {
+        const tbody = document.getElementById("gridBody");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td><input type="number" step="0.01" class="col-v" value="${voltage}"></td>
+            <td><div class="cell-wrapper"><input type="number" class="col-cell" min="1" value="${cellQty}" oninput="window.updateCellColor(this)"> <span style="font-size:12px; color:#7f8c8d;">Cells</span></div></td>
+            <td><input type="text" class="col-t1" value="${t1}" oninput="window.calculateRowAverage(this)"></td>
+            <td><input type="text" class="col-t2" value="${t2}" oninput="window.calculateRowAverage(this)"></td>
+            <td><input type="text" class="col-t3" value="${t3}" oninput="window.calculateRowAverage(this)"></td>
+            <td class="avg-cell" data-raw-avg=""></td>
+            <td><button class="btn-small" style="background:#e74c3c; color:white;" onclick="this.closest('tr').remove()">X</button></td>
+        `;
+        tbody.appendChild(tr);
+        window.updateCellColor(tr.querySelector('.col-cell'));
+        window.calculateRowAverage(tr.querySelector('.col-t1'));
+    };
+
+    window.addEmptyRow = () => { window.addRowToGrid(); };
+
+    // --- MATH & PROCESSING ---
+    function lerp(x, x0, y0, x1, y1) { return y0 + (x - x0) * (y1 - y0) / (x1 - x0); }
+
+    window.calculateVoltage = () => {
+        const inputField = document.getElementById("timeInput").value;
+        const resultDiv = document.getElementById("calcResult");
+        resultDiv.classList.remove("error");
+
+        if (processedVoltages.length !== 21) {
+            resultDiv.innerText = "Error: Process grid first."; resultDiv.classList.add("error"); return;
+        }
+        if (inputField === "") {
+            resultDiv.innerText = "Error: Enter a time."; resultDiv.classList.add("error"); return;
+        }
+
+        const t = parseFloat(inputField);
+        if (t < 10.0 || t > 20.0) {
+            resultDiv.innerText = "Error: Time must be 10.0-20.0s"; resultDiv.classList.add("error"); return;
+        }
+
+        const indexFloat = (t - 10.0) * 2.0;
+        const idxLower = Math.floor(indexFloat);
+
+        if (idxLower === 20) {
+            resultDiv.innerText = "Voltage: " + processedVoltages[20].toFixed(2) + " V"; return;
+        }
+
+        const finalVoltage = processedVoltages[idxLower] + (indexFloat - idxLower) * (processedVoltages[idxLower + 1] - processedVoltages[idxLower]);
+        resultDiv.innerText = "Voltage: " + finalVoltage.toFixed(2) + " V";
+    };
+
+    window.processGridData = () => {
+        const statusDiv = document.getElementById("processStatus");
+        statusDiv.classList.remove("error", "success-msg");
+
+        let rawPoints = [];
+        const rows = document.querySelectorAll("#gridBody tr");
+        const pdfRawTbody = document.querySelector("#pdfRawTable tbody");
+        pdfRawTbody.innerHTML = "";
+
+        rows.forEach(row => {
+            const vStr = row.querySelector('.col-v').value;
+            const avgStr = row.querySelector('.avg-cell').dataset.rawAvg;
+            const cellQty = row.querySelector('.col-cell').value || "?";
+            const t1 = row.querySelector('.col-t1').value || "N/A";
+            const t2 = row.querySelector('.col-t2').value || "N/A";
+            const t3 = row.querySelector('.col-t3').value || "N/A";
+            const displayAvg = row.querySelector('.avg-cell').innerText || "N/A";
+            
+            if (vStr !== "") {
+                pdfRawTbody.innerHTML += `<tr>
+                    <td>${vStr}</td><td style="background-color: ${row.querySelector('.col-cell').style.backgroundColor}; -webkit-print-color-adjust: exact; print-color-adjust: exact;">${cellQty} Cells</td>
+                    <td>${t1}</td><td>${t2}</td><td>${t3}</td><td style="font-weight:bold;">${displayAvg}</td>
+                </tr>`;
+            }
+
+            const v = parseFloat(vStr), t = parseFloat(avgStr);
+            if (!isNaN(v) && !isNaN(t)) rawPoints.push({v: v, t: t});
+        });
+
+        if (rawPoints.length < 2) {
+            statusDiv.innerText = "Error: Need 2+ valid rows."; statusDiv.classList.add("error"); return;
+        }
+
+        rawPoints.sort((a, b) => a.t - b.t);
+        let curveArray = [];
+        for (let t_target = 10.0; t_target <= 20.0; t_target += 0.5) {
+            let interpolatedV;
+            if (t_target < rawPoints[0].t) {
+                interpolatedV = lerp(t_target, rawPoints[0].t, rawPoints[0].v, rawPoints[1].t, rawPoints[1].v);
+            } else if (t_target > rawPoints[rawPoints.length - 1].t) {
+                const lastIdx = rawPoints.length - 1;
+                interpolatedV = lerp(t_target, rawPoints[lastIdx-1].t, rawPoints[lastIdx-1].v, rawPoints[lastIdx].t, rawPoints[lastIdx].v);
+            } else {
+                for (let i = 0; i < rawPoints.length - 1; i++) {
+                    if (t_target >= rawPoints[i].t && t_target <= rawPoints[i+1].t) {
+                        interpolatedV = lerp(t_target, rawPoints[i].t, rawPoints[i].v, rawPoints[i+1].t, rawPoints[i+1].v); break;
+                    }
+                }
+            }
+            curveArray.push(Math.round(interpolatedV * 100) / 100);
+        }
+
+        processedVoltages = curveArray;
+        statusDiv.innerText = `Math processed successfully!`;
+        statusDiv.classList.add("success-msg");
+        document.getElementById("calcResult").innerText = "Curve loaded from grid.";
+        
+        const procTbody = document.querySelector("#pdfProcessedTable tbody");
+        procTbody.innerHTML = "";
+        let timeMark = 10.0;
+        processedVoltages.forEach(v => {
+            procTbody.innerHTML += `<tr><td>${timeMark.toFixed(1)}</td><td>${v.toFixed(2)}</td></tr>`;
+            timeMark += 0.5;
+        });
+    };
+
+    // --- ARCHIVE & PDF LOGIC ---
+    window.unlockArchive = () => {
+        if (document.getElementById("archivePassword").value === "HOVERCRAFT") {
+            document.getElementById("hovercraftAuth").classList.add("hidden");
+            document.getElementById("archiveTools").classList.remove("hidden");
+        } else {
+            document.getElementById("archiveError").innerText = "Incorrect Password.";
+            document.getElementById("archivePassword").value = "";
+        }
+    };
+
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                document.getElementById('imagePreview').src = evt.target.result;
+                document.getElementById('imagePreview').classList.remove('hidden');
+                document.getElementById('pdfAttachedImage').src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    window.printTaggedPdf = () => {
+        if (processedVoltages.length === 0) { alert("Please click 'Process Math for Current Grid' first!"); return; }
+        
+        const currentDatasetName = document.getElementById("datasetName").value || "Unnamed_Dataset";
+        const now = new Date();
+        const dateString = now.toLocaleDateString('en-CA'); 
+        
+        document.getElementById("pdfTitle").innerText = `Voltage Curve Data - ${currentDatasetName}`;
+        document.getElementById("pdfTimestamp").innerText = "Generated: " + now.toLocaleString();
+
+        const userNotes = document.getElementById("pdfNotesInput").value.trim();
+        if (userNotes !== "") {
+            document.getElementById("pdfNotesText").innerText = userNotes;
+            document.getElementById("pdfNotesSection").style.display = "block";
+        }
+
+        if (document.getElementById("imageInput").files.length > 0) {
+            document.getElementById("pdfImageSection").style.display = "block";
+        }
+
+        const originalTitle = document.title;
+        document.title = `Data_${currentDatasetName}_${dateString}`;
+        window.print();
+        setTimeout(() => { document.title = originalTitle; }, 1000);
+    };
+</script>
+</body>
+</html>
